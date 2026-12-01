@@ -100,6 +100,27 @@ describe('mergeRecords (unit)', () => {
       assert.ok(!client.phones.includes('+74951234567'));
     }
   });
+
+  it('does not falsely flag identical {phone, email} repeated 3+ times for the same client', () => {
+    const crm = [
+      { id: '1', name: 'Ольга', phone: '+79990001111', email: 'olga@x.ru', amount: 100, updated_at: '2026-10-01T10:00:00Z', status: 'active' },
+      { id: '2', name: 'Ольга Новая', phone: '+79990001111', email: 'olga@x.ru', amount: 200, updated_at: '2026-10-03T10:00:00Z', status: 'active' },
+    ];
+    const erp = [
+      { code: 'C1', full_name: 'Ольга 1С', contacts: { phones: ['+79990001111'], emails: ['olga@x.ru'] }, balance: 300, changed: '2026-10-02T10:00:00Z' },
+    ];
+
+    const res = mergeRecords(crm, erp);
+    assert.equal(res.stats.unique_clients, 1);
+    assert.equal(res.stats.duplicates_merged, 2);
+    assert.deepEqual(res.clients[0], {
+      name: 'Ольга Новая',
+      phones: ['+79990001111'],
+      emails: ['olga@x.ru'],
+      amount: 600,
+      sources: ['crm', 'erp'],
+    });
+  });
 });
 
 describe('syncAndMergeClients (live API integration)', () => {

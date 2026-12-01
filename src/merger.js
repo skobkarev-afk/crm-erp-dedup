@@ -235,14 +235,14 @@ export function detectSharedContacts(records, threshold = 3) {
       }
     }
 
-    let distinctIdentitiesWithOtherContacts = 0;
+    const distinctOtherSignatures = new Set();
     for (const otherSet of clusterOtherContacts.values()) {
       if (otherSet.size > 0) {
-        distinctIdentitiesWithOtherContacts += 1;
+        distinctOtherSignatures.add(Array.from(otherSet).sort().join('|'));
       }
     }
 
-    if (distinctIdentitiesWithOtherContacts >= threshold) {
+    if (distinctOtherSignatures.size >= threshold) {
       if (key.startsWith('phone:')) {
         sharedPhones.add(key.slice('phone:'.length));
       } else if (key.startsWith('email:')) {
@@ -343,8 +343,9 @@ export function mergeRecords(crmItems, erpItems) {
     return keyA.localeCompare(keyB, 'ru');
   });
 
+  // Count duplicates merged strictly BEFORE any post-merge filtering (e.g., min amount rule)
+  const duplicatesMerged = validRecords.length - groups.size;
   const uniqueClients = clients.length;
-  const duplicatesMerged = validRecords.length - uniqueClients;
 
   return {
     clients,

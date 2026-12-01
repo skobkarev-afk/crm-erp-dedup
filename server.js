@@ -29,13 +29,23 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  if (req.method !== 'GET') {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.writeHead(405, { 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify({ error: 'Method Not Allowed' }));
     return;
   }
 
-  if (url.pathname === '/' || url.pathname === '/clients' || url.pathname === '/api/clients') {
+  if (
+    url.pathname === '/' ||
+    url.pathname === '/result' ||
+    url.pathname === '/clients' ||
+    url.pathname === '/api/clients'
+  ) {
+    if (req.method === 'HEAD') {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end();
+      return;
+    }
     try {
       const result = await syncAndMergeClients();
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
