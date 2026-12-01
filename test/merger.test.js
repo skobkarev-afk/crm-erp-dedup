@@ -79,8 +79,13 @@ describe('mergeRecords (unit)', () => {
       erp_fetched: 3,
       records_dropped: 2,
       duplicates_merged: 4,
-      unique_clients: 5,
+      unique_clients: 4,
     });
+
+    // Сотрудник A (amount=100 < 200) must be filtered out; B (200) and C (300) kept
+    assert.ok(!res1.clients.some((c) => c.name === 'Сотрудник A'));
+    assert.ok(res1.clients.some((c) => c.name === 'Сотрудник B'));
+    assert.ok(res1.clients.some((c) => c.name === 'Сотрудник C'));
 
     const ivan = res1.clients.find((c) => c.emails.includes('ivan@x.ru'));
     assert.equal(ivan.name, 'Иван Петров (актуальн)');
@@ -142,15 +147,16 @@ describe('syncAndMergeClients (live API integration)', () => {
       erp_fetched: 11,
       records_dropped: 5,
       duplicates_merged: 7,
-      unique_clients: 16,
+      unique_clients: 9,
     });
 
-    // Shared contacts must be excluded from all clients
+    // Shared contacts must be excluded and every client must have final amount >= 200
     for (const c of result1.clients) {
       assert.deepEqual(Object.keys(c).sort(), ['amount', 'emails', 'name', 'phones', 'sources']);
       assert.ok(!c.phones.includes('+74951234567'), 'shared phone leaked');
       assert.ok(!c.emails.includes('info@bestcompany.ru'), 'shared email leaked');
       assert.ok(c.phones.length > 0 || c.emails.length > 0, 'client has no contacts');
+      assert.ok(c.amount >= 200, `client ${c.name} has amount ${c.amount} < 200`);
     }
 
     // Verify key merged clients

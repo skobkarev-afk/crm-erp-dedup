@@ -1,5 +1,6 @@
 const DEFAULT_CRM_URL = 'https://test.ooobs.ru/api/v3/crm';
 const DEFAULT_ERP_URL = 'https://test.ooobs.ru/api/v3/erp';
+const DEFAULT_MIN_CLIENT_AMOUNT = 200;
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -256,8 +257,10 @@ export function detectSharedContacts(records, threshold = 3) {
 
 /**
  * Pure, deterministic, idempotent merge of raw CRM and ERP records.
+ * Excludes merged clients with final amount < minClientAmount (default 200),
+ * while counting duplicates_merged BEFORE the min-amount filter.
  */
-export function mergeRecords(crmItems, erpItems) {
+export function mergeRecords(crmItems, erpItems, { minClientAmount = DEFAULT_MIN_CLIENT_AMOUNT } = {}) {
   const crmFetched = crmItems.length;
   const erpFetched = erpItems.length;
 
@@ -336,19 +339,23 @@ export function mergeRecords(crmItems, erpItems) {
     });
   }
 
+  // Count duplicates merged strictly BEFORE applying the min-amount ("мелочёвка") filter
+  const duplicatesMerged = validRecords.length - groups.size;
+
+  // Exclude merged clients whose final amount is below the threshold
+  const filteredClients = clients.filter((c) => c.amount >= minClientAmount);
+
   // Deterministic ordering across runs for strict idempotency
-  clients.sort((a, b) => {
+  filteredClients.sort((a, b) => {
     const keyA = a.phones[0] || a.emails[0] || a.name;
     const keyB = b.phones[0] || b.emails[0] || b.name;
     return keyA.localeCompare(keyB, 'ru');
   });
 
-  // Count duplicates merged strictly BEFORE any post-merge filtering (e.g., min amount rule)
-  const duplicatesMerged = validRecords.length - groups.size;
-  const uniqueClients = clients.length;
+  const uniqueClients = filteredClients.length;
 
   return {
-    clients,
+    clients: filteredClients,
     stats: {
       crm_fetched: crmFetched,
       erp_fetched: erpFetched,
