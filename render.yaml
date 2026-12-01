@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: crm-erp-dedup
+    runtime: node
+    plan: free
+    buildCommand: ""
+    startCommand: npm start
+    envVars:
+      - key: API_TOKEN
+        sync: false
+      - key: CRM_API_URL
+        value: https://test.ooobs.ru/api/v3/crm
+      - key: ERP_API_URL
+        value: https://test.ooobs.ru/api/v3/erp

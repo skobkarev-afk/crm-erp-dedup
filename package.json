@@ -1,0 +1,14 @@
+{
+  "name": "crm-erp-dedup",
+  "version": "1.0.0",
+  "description": "Deduplication and merging service for CRM leads and 1C ERP clients",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/merger.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
